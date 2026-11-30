@@ -4,7 +4,7 @@
 
 	onMount(async () => {
 		await fetch('/api/auth/logout', { method: 'POST' });
-		await goto('/auth');
+		await goto('/auth', { invalidateAll: true });
 	});
 </script>
 

@@ -36,7 +36,7 @@
 				return;
 			}
 
-			await goto('/library');
+			await goto('/library', { invalidateAll: true });
 		} catch {
 			error = '网络错误，请稍后重试';
 		} finally {
