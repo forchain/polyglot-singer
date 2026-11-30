@@ -1,27 +1,20 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import { supabase } from '$lib/supabaseClient';
 	import { goto } from '$app/navigation';
-	import type { User } from '$lib/types/user.js';
-	
-	export let user: User | null = null;
+
+	export let user: App.Locals['user'] = null;
 	export let currentPath: string = '/';
-	
+
 	let showMobileMenu = false;
 	let showUserMenu = false;
-	
+
 	function toggleMobileMenu() {
 		showMobileMenu = !showMobileMenu;
 	}
-	
+
 	function toggleUserMenu() {
 		showUserMenu = !showUserMenu;
 	}
-	
-	function handleSignOut() {
-		goto('/auth/signout');
-	}
-	
+
 	// Close menus when clicking outside
 	function handleClickOutside(event: MouseEvent) {
 		const target = event.target as HTMLElement;
@@ -33,14 +26,9 @@
 		}
 	}
 
-	onMount(async () => {
-		const { data } = await supabase.auth.getUser();
-		user = data.user;
-	});
-
 	async function logout() {
-		await supabase.auth.signOut();
-		goto('/auth');
+		await fetch('/api/auth/logout', { method: 'POST' });
+		await goto('/auth');
 	}
 </script>
 
@@ -53,7 +41,7 @@
 			<div class="flex items-center">
 				<a href="/" class="flex items-center space-x-2">
 					<span class="text-2xl">🎵</span>
-					<span class="text-xl font-bold text-gray-900">Polyglot Singer</span>
+					<span class="text-xl font-bold text-gray-900">singuage</span>
 				</a>
 			</div>
 
@@ -111,7 +99,7 @@
 								{/if}
 							</div>
 							<span class="text-gray-700 font-medium">
-								{user.display_name ?? user.username ?? user.email ?? '未命名用户'}
+								{user.displayName ?? user.username ?? user.email ?? '未命名用户'}
 							</span>
 							<svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 								<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>

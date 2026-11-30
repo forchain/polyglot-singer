@@ -23,7 +23,7 @@ async function togglePublic() {
 </script>
 
 <svelte:head>
-	<title>分析结果 - Polyglot Singer</title>
+	<title>分析结果 - singuage</title>
 </svelte:head>
 
 <div class="max-w-4xl mx-auto py-8">

@@ -1,5 +1,5 @@
 {
-  "name": "polyglot-singer",
+  "name": "singuage",
   "version": "0.0.1",
   "private": true,
   "engines": {
@@ -18,6 +18,9 @@
     "test:integration": "playwright test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
+    "db:init": "node scripts/db-init.js",
+    "db:seed": "node scripts/db-seed.js",
+    "db:prepare": "npm run db:init && npm run db:seed",
     "db:studio": "drizzle-kit studio",
     "db:setup": "node scripts/setup-database.js",
     "db:reset": "rm -f dev.db && npm run db:setup",
@@ -28,9 +31,8 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.45.0",
-    "@sveltejs/adapter-auto": "^3.0.0",
-    "@sveltejs/adapter-vercel": "^5.7.2",
-    "@sveltejs/kit": "^2.0.0",
+    "@sveltejs/adapter-node": "^5.2.0",
+    "@sveltejs/kit": "2.11.1",
     "@sveltejs/vite-plugin-svelte": "^3.0.0",
     "@tailwindcss/forms": "^0.5.7",
     "@tailwindcss/typography": "^0.5.13",
@@ -57,9 +59,7 @@
   },
   "type": "module",
   "dependencies": {
-    "@lucia-auth/adapter-drizzle": "^1.0.7",
-    "@lucia-auth/adapter-postgresql": "^3.1.2",
-    "@supabase/supabase-js": "^2.50.3",
+    "@lucia-auth/adapter-drizzle": "1.0.7",
     "@types/pg": "^8.15.4",
     "drizzle-orm": "^0.31.4",
     "jsonrepair": "^3.12.0",

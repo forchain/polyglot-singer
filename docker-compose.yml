@@ -1,0 +1,36 @@
+services:
+  singuage-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: singuage
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - singuage-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d singuage"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    depends_on:
+      singuage-db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@singuage-db:5432/singuage
+      DATABASE_TYPE: postgres
+      MINIMAX_API_KEY: ${MINIMAX_API_KEY:?set MINIMAX_API_KEY in .env}
+      MINIMAX_BASE_URL: ${MINIMAX_BASE_URL:-https://api.minimaxi.com/v1}
+      MINIMAX_MODEL: ${MINIMAX_MODEL:-MiniMax-M3.1-Flash}
+      MINIMAX_MODEL_DETECTION: ${MINIMAX_MODEL_DETECTION:-MiniMax-M3.1-Flash}
+      PUBLIC_APP_URL: ${PUBLIC_APP_URL:-http://localhost:3000}
+      SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env}
+      ORIGIN: ${PUBLIC_APP_URL:-http://localhost:3000}
+      PORT: "3000"
+    ports:
+      - "3000:3000"
+
+volumes:
+  singuage-db-data:

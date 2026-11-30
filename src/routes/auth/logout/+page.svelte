@@ -1,6 +1,11 @@
 <script lang="ts">
-  import { supabase } from '$lib/supabaseClient';
-  import { goto } from '$app/navigation';
-  supabase.auth.signOut().then(() => goto('/auth'));
+	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
+
+	onMount(async () => {
+		await fetch('/api/auth/logout', { method: 'POST' });
+		await goto('/auth');
+	});
 </script>
-<p>正在登出...</p> 
+
+<p>正在登出...</p>

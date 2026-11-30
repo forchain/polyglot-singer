@@ -1,200 +1,86 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { analyzeToLyrics, detectLanguage } from '../ai-service.js';
-import { getAIConfig } from '../ai-config.js';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 
-// Mock OpenAI
-vi.mock('openai', () => ({
-	default: vi.fn().mockImplementation(() => ({
-		chat: {
-			completions: {
-				create: vi.fn()
-					.mockResolvedValueOnce({
-						choices: [{
-							message: {
-								content: JSON.stringify({
-									overallTranslation: "你好世界",
-									summary: "这是一首关于问候的歌曲"
-								})
-							}
-						}]
-					})
-					.mockResolvedValueOnce({
-						choices: [{
-							message: {
-								content: JSON.stringify({
-									lines: [{
-										originalLine: "Hello world",
-										lineNumber: 1,
-										lineTranslation: "你好世界",
-										words: [{
-											word: "Hello",
-											phonetic: "/həˈloʊ/",
-											translation: "你好",
-											context: "greeting",
-											position: { line: 1, index: 0 }
-										}, {
-											word: "world",
-											phonetic: "/wɜːrld/",
-											translation: "世界",
-											context: "noun",
-											position: { line: 1, index: 1 }
-										}]
-									}]
-								})
-							}
-						}]
-					})
-					.mockResolvedValueOnce({
-						choices: [{
-							message: {
-								content: "en"
-							}
-						}]
-					})
-			}
-		}
-	}))
+const { mockEnv, openAICtor, completionCreate } = vi.hoisted(() => ({
+	mockEnv: {} as Record<string, string | undefined>,
+	openAICtor: vi.fn(),
+	completionCreate: vi.fn()
 }));
+
+vi.mock('$env/dynamic/private', () => ({ env: mockEnv }));
+
+vi.mock('openai', () => ({
+	default: vi.fn().mockImplementation((options: unknown) => {
+		openAICtor(options);
+		return { chat: { completions: { create: completionCreate } } };
+	})
+}));
+
+import { analyzeToLyrics, detectLanguage } from '../ai-service.js';
+
+function clearEnv() {
+	for (const key of Object.keys(mockEnv)) {
+		delete mockEnv[key];
+	}
+}
 
 describe('AI Service', () => {
 	beforeEach(() => {
-		vi.clearAllMocks();
+		clearEnv();
+		openAICtor.mockClear();
+		completionCreate.mockReset();
 	});
 
-	describe('analyzeToLyrics', () => {
-		it('should analyze lyrics with DeepSeek provider including summary and translation', async () => {
-			const result = await analyzeToLyrics(
-				'Hello world',
-				'en',
-				'zh',
-				'Test Song',
-				'Test Artist',
-				'deepseek'
-			);
-
-			expect(result).toBeDefined();
-			expect(result.sourceLanguage).toBe('en');
-			expect(result.targetLanguage).toBe('zh');
-			expect(result.summary).toBe('这是一首关于问候的歌曲');
-			expect(result.overallTranslation).toBe('你好世界');
-			expect(result.lines).toHaveLength(1);
-			expect(result.lines[0].lineTranslation).toBe('你好世界');
-			expect(result.lines[0].words).toHaveLength(2);
-		});
-
-		it('should analyze lyrics with OpenAI provider', async () => {
-			const result = await analyzeToLyrics(
-				'Hello world',
-				'en',
-				'zh',
-				'Test Song',
-				'Test Artist',
-				'openai'
-			);
-
-			expect(result).toBeDefined();
-			expect(result.sourceLanguage).toBe('en');
-			expect(result.targetLanguage).toBe('zh');
-			expect(result.summary).toBeDefined();
-			expect(result.overallTranslation).toBeDefined();
-			expect(result.lines).toHaveLength(1);
-		});
-
-		it('should analyze lyrics with Claude provider', async () => {
-			const result = await analyzeToLyrics(
-				'Hello world',
-				'en',
-				'zh',
-				'Test Song',
-				'Test Artist',
-				'anthropic'
-			);
-
-			expect(result).toBeDefined();
-			expect(result.metadata?.model).toContain('anthropic');
-			expect(result.summary).toBeDefined();
-			expect(result.overallTranslation).toBeDefined();
-		});
-
-		it('should analyze lyrics with local provider', async () => {
-			const result = await analyzeToLyrics(
-				'Hello world',
-				'en',
-				'zh',
-				'Test Song',
-				'Test Artist',
-				'local'
-			);
-
-			expect(result).toBeDefined();
-			expect(result.metadata?.model).toContain('local');
-			expect(result.summary).toBeDefined();
-			expect(result.overallTranslation).toBeDefined();
-		});
-
-		it('should include title and artist in result', async () => {
-			const result = await analyzeToLyrics(
-				'Hello world',
-				'en',
-				'zh',
-				'Test Song',
-				'Test Artist',
-				'deepseek'
-			);
-
-			expect(result.title).toBe('Test Song');
-			expect(result.artist).toBe('Test Artist');
-		});
+	it('imports without an API key and does not throw', () => {
+		expect(typeof analyzeToLyrics).toBe('function');
+		expect(typeof detectLanguage).toBe('function');
 	});
 
-	describe('detectLanguage', () => {
-		it('should detect language correctly', async () => {
-			const result = await detectLanguage('Hello world');
-			expect(result).toBe('en');
+	it('parses MiniMax reasoning + fenced JSON and uses the default provider', async () => {
+		mockEnv.MINIMAX_API_KEY = 'test-key';
+		completionCreate.mockResolvedValue({
+			choices: [
+				{
+					message: {
+						content:
+							'<think>reasoning</think>\n```json\n{"summary":"s","lines":[["译",[["hello","/h/","你好"]]]]}\n```'
+					}
+				}
+			]
 		});
+
+		const result = await analyzeToLyrics('hello', 'en', 'zh', 'T', 'A');
+
+		expect(result.summary).toBe('s');
+		expect(result.lines).toHaveLength(1);
+		expect(result.lines[0].words[0]).toMatchObject({ word: 'hello', phonetic: '/h/', translation: '你好' });
+		expect(openAICtor).toHaveBeenCalledWith(
+			expect.objectContaining({ apiKey: 'test-key', baseURL: 'https://api.minimaxi.com/v1' })
+		);
+		expect(completionCreate).toHaveBeenCalledWith(
+			expect.objectContaining({ model: 'MiniMax-M3.1-Flash', temperature: 0.3 })
+		);
+	});
+
+	it('clamps an out-of-range temperature', async () => {
+		mockEnv.MINIMAX_API_KEY = 'test-key';
+		mockEnv.AI_TEMPERATURE = '2';
+		completionCreate.mockResolvedValue({
+			choices: [{ message: { content: '{"summary":"s","lines":[["t",[["w","/w/","x"]]]]}' } }]
+		});
+
+		await analyzeToLyrics('w', 'en', 'zh');
+
+		expect(completionCreate).toHaveBeenCalledWith(expect.objectContaining({ temperature: 1 }));
+	});
+
+	it('throws a clear runtime error when the key is missing', async () => {
+		await expect(analyzeToLyrics('hello', 'en', 'zh')).rejects.toThrow(/Missing AI configuration/);
+	});
+
+	it('detects language and tolerates fences', async () => {
+		mockEnv.MINIMAX_API_KEY = 'test-key';
+		completionCreate.mockResolvedValue({ choices: [{ message: { content: '```\nen\n```' } }] });
+
+		await expect(detectLanguage('Hello world')).resolves.toBe('en');
 	});
 });
-
-describe('AI Config', () => {
-	it('should get Doubao config by default', () => {
-		const config = getAIConfig();
-		expect(config.provider).toBe('doubao');
-		expect(config.baseURL).toBe('https://ark.cn-beijing.volces.com/api/v3');
-	});
-
-	it('should get Doubao config explicitly', () => {
-		const config = getAIConfig('doubao');
-		expect(config.provider).toBe('doubao');
-		expect(config.baseURL).toBe('https://ark.cn-beijing.volces.com/api/v3');
-	});
-
-	it('should get DeepSeek config explicitly', () => {
-		const config = getAIConfig('deepseek');
-		expect(config.provider).toBe('deepseek');
-		expect(config.baseURL).toBe('https://api.deepseek.com/v1');
-	});
-
-	it('should get OpenAI config', () => {
-		const config = getAIConfig('openai');
-		expect(config.provider).toBe('openai');
-		expect(config.baseURL).toBe('https://api.openai.com/v1');
-	});
-
-	it('should get Anthropic config', () => {
-		const config = getAIConfig('anthropic');
-		expect(config.provider).toBe('anthropic');
-		expect(config.baseURL).toBe('https://api.anthropic.com');
-	});
-
-	it('should get Google config', () => {
-		const config = getAIConfig('google');
-		expect(config.provider).toBe('google');
-		expect(config.baseURL).toBe('https://generativelanguage.googleapis.com');
-	});
-
-	it('should get local config', () => {
-		const config = getAIConfig('local');
-		expect(config.provider).toBe('local');
-		expect(config.baseURL).toBe('http://localhost:11434/v1');
-	});
-}); 

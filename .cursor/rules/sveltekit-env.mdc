@@ -1,22 +1,29 @@
+---
+description: SvelteKit 服务端环境变量读取规范
+alwaysApply: true
+---
+
 # SvelteKit 服务端环境变量读取规范
 
-在 SvelteKit 服务端代码（如 hooks.server.ts、API route、server 端 util 等）中，**必须使用 `$env/static/private` 或 `$env/dynamic/private`** 读取环境变量，禁止直接用 `process.env`。
+在 SvelteKit 服务端代码（如 hooks.server.ts、API route、server 端 util 等）中，**运行时密钥必须使用 `$env/dynamic/private`**，禁止使用 `$env/static/private`，也禁止直接用 `process.env`。
 
 - 正确示例：
   ```ts
-  import { SUPABASE_URL, SUPABASE_ANON_KEY } from '$env/static/private';
+  import { env } from '$env/dynamic/private';
+
+  const apiKey = env.MINIMAX_API_KEY || '';
+  const databaseUrl = env.DATABASE_URL || 'postgresql://localhost:5432/singuage';
   ```
 
 - 错误示例：
   ```ts
-  const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_ANON_KEY);
+  import { MINIMAX_API_KEY } from '$env/static/private'; // 构建期内联
+  const apiKey = process.env.MINIMAX_API_KEY; // SvelteKit 服务端模块中不可用
   ```
 
 **原因：**
-- SvelteKit 只会自动注入 `$env/static/private`/`$env/dynamic/private` 的变量到构建产物，`process.env` 在 Vercel/生产环境下可能拿不到变量，导致“is not exported by virtual:env/static/private”或“xxx is required”报错。
-- 本地开发和 Vercel 部署都必须统一用 SvelteKit 的环境变量导入方式。
+- `$env/static/private` 会在 `vite build` 时把值内联到产物里。Docker/Coolify 只在容器运行时注入环境变量，构建阶段没有密钥，会导致构建报错或产物中写入空凭证。
+- `$env/dynamic/private` 在运行期读取 `process.env`，因此同一个镜像可以在不同环境启动，无需重新构建。
+- `process.env` 仅允许出现在纯 Node 脚本中（`scripts/*.js`、`drizzle.config.ts`）。
 
 **每次涉及服务端环境变量读取时都必须遵循本规则。**
-
-alwaysApply: true
----
