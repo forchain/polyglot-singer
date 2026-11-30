@@ -4,16 +4,14 @@ declare global {
 	namespace App {
 		// interface Error {}
 		interface Locals {
-			user?: import('@supabase/supabase-js').User | null;
-			userSyncError?: string;
-			supabaseError?: string;
+			user: import('lucia').User | null;
 		}
 		interface PageData {
-			user?: import('@supabase/supabase-js').User | null;
+			user: import('lucia').User | null;
 		}
 		// interface PageState {}
 		// interface Platform {}
 	}
 }
 
-export {}; 
+export {};

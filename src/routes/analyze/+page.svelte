@@ -23,7 +23,7 @@
 	let artist = '滨崎步';
 	let sourceLanguage = 'ja';
 	let targetLanguage = 'zh';
-	let selectedProvider: AIProvider = 'doubao';
+	let selectedProvider: AIProvider = data.aiProvider || 'minimax';
 	let analysis: LyricAnalysis | null = null;
 	let isAnalyzing = false;
 	let error: string | null = null;
@@ -168,7 +168,7 @@
 		console.log('【voice debug】$reactive设置selectedVoice', selectedVoice, analysis.sourceLanguage, defaultVoices);
 	}
 
-	async function waitForAnalysis(id, maxTries = 10, delay = 300) {
+	async function waitForAnalysis(id: string, maxTries = 10, delay = 300) {
 		for (let i = 0; i < maxTries; i++) {
 			const res = await fetch(`/api/analyze/history/${id}`);
 			const data = await res.json();
@@ -192,7 +192,7 @@
 </script>
 
 <svelte:head>
-	<title>Analyze Lyrics - Polyglot Singer</title>
+	<title>Analyze Lyrics - singuage</title>
 	<meta name="description" content="Analyze song lyrics with AI-powered translation and phonetic transcription" />
 </svelte:head>
 

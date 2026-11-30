@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Polyglot Singer 启动脚本
+# singuage 启动脚本
 # 这个脚本会检查环境配置并启动应用
 
 set -e  # 遇到错误时退出
@@ -48,7 +48,7 @@ check_npm() {
 
 # 主函数
 main() {
-    print_bold "🎵 Polyglot Singer 启动脚本"
+    print_bold "🎵 singuage 启动脚本"
     print_bold "================================"
     
     # 检查 Node.js 和 npm

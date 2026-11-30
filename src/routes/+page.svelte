@@ -11,7 +11,7 @@
 </script>
 
 <svelte:head>
-	<title>Polyglot Singer - Learn Languages Through Music</title>
+	<title>singuage - Learn Languages Through Music</title>
 	<meta name="description" content="Transform language learning into an enjoyable musical experience with AI-powered lyric analysis and phonetic transcription." />
 </svelte:head>
 
@@ -90,7 +90,7 @@
 <section class="py-16">
 	<div class="max-w-4xl mx-auto">
 		<h2 class="text-3xl font-bold text-center text-gray-900 mb-12">
-			How Polyglot Singer Works
+			How singuage Works
 		</h2>
 		
 		<div class="space-y-8">

@@ -1,23 +1,25 @@
 import OpenAI from 'openai';
 import type { LyricAnalysis, WordAnalysis, LineAnalysis } from '$lib/types/lyric.js';
-import { getAIConfig, validateAIConfig, type AIConfig } from './ai-config.js';
+import { clampTemperature, getAIConfig, validateAIConfig, type AIConfig } from './ai-config.js';
+import { parseAIJson, stripAIJson } from './ai-json.js';
 import { restoreLyricAnalysis } from './restoreLyricAnalysis';
-import { jsonrepair } from 'jsonrepair';
 
-// Get AI configuration
-const aiConfig = getAIConfig();
-
-// Validate configuration
-if (!validateAIConfig(aiConfig)) {
-	throw new Error('Invalid AI configuration. Please check your environment variables.');
+/**
+ * Build the OpenAI-compatible client for a request. Importing this module must
+ * never throw — configuration is only validated when a request is made.
+ */
+function getClient(config: AIConfig): OpenAI {
+	if (!validateAIConfig(config)) {
+		throw new Error(
+			`Missing AI configuration for provider "${config.provider}". Check the environment variables.`
+		);
+	}
+	return new OpenAI({
+		apiKey: config.apiKey,
+		baseURL: config.baseURL,
+		timeout: config.timeout
+	});
 }
-
-// Initialize OpenAI-compatible client
-const openai = new OpenAI({
-	apiKey: aiConfig.apiKey,
-	baseURL: aiConfig.baseURL,
-	timeout: aiConfig.timeout
-});
 
 /**
  * Analyze lyrics using OpenAI API
@@ -42,11 +44,7 @@ export async function analyzeToLyrics(
 
 		// OpenAI client 初始化
 		const t1 = Date.now();
-		const client = new OpenAI({
-			apiKey: aiConfig.apiKey,
-			baseURL: aiConfig.baseURL,
-			timeout: aiConfig.timeout
-		});
+		const client = getClient(aiConfig);
 
 		// 直接用原始歌词行
 		const lines = lyrics.split(/\r?\n/).map(line => line.trim());
@@ -69,7 +67,7 @@ export async function analyzeToLyrics(
 					content: prompt
 				}
 			],
-			temperature: aiConfig.temperature,
+			temperature: clampTemperature(aiConfig.temperature),
 			max_tokens: aiConfig.maxTokens
 		});
 
@@ -80,22 +78,14 @@ export async function analyzeToLyrics(
 		console.log('[AI] Model raw response:', response);
 		if (!response) throw new Error('No response from AI');
 
-		// JSON 解析
+		// JSON 解析（MiniMax 可能返回 <think> 推理块和 ```json 围栏）
 		const t6 = Date.now();
 		let parsed;
 		try {
-			parsed = JSON.parse(response);
+			parsed = parseAIJson<any>(response);
 		} catch (e) {
-			console.error('[AI] JSON parse error (raw):', e, 'response:', response);
-			// 使用 jsonrepair 自动修复
-			try {
-				const repaired = jsonrepair(response.replace(/""/g, '"'));
-				console.log('[AI] Try to fix JSON with jsonrepair:', repaired);
-				parsed = JSON.parse(repaired);
-			} catch (e2) {
-				console.error('[AI] JSON parse error (jsonrepair):', e2, 'response:', response);
-				throw new Error('Failed to parse AI JSON response (jsonrepair)');
-			}
+			console.error('[AI] JSON parse error:', e, 'response:', response);
+			throw new Error('Failed to parse AI JSON response');
 		}
 
 		if (!parsed.lines || !Array.isArray(parsed.lines)) {
@@ -194,7 +184,10 @@ function parseAIResponse(
  */
 export async function detectLanguage(text: string): Promise<string> {
 	try {
-		const completion = await openai.chat.completions.create({
+		const aiConfig = getAIConfig();
+		const client = getClient(aiConfig);
+
+		const completion = await client.chat.completions.create({
 			model: aiConfig.detectionModel || aiConfig.model,
 			messages: [
 				{
@@ -206,12 +199,12 @@ export async function detectLanguage(text: string): Promise<string> {
 					content: text.substring(0, 500) // First 500 chars should be enough
 				}
 			],
-			temperature: 0.1,
+			temperature: clampTemperature(0.1),
 			max_tokens: 10
 		});
 
 		const detected = completion.choices[0]?.message?.content?.trim().toLowerCase();
-		return detected || 'en'; // Default to English
+		return (detected && stripAIJson(detected)) || 'en'; // Default to English
 
 	} catch (error) {
 		console.error('Language detection error:', error);
@@ -342,11 +335,7 @@ export async function analyzeWordGrammar(word: string, language: string): Promis
 }> {
 	try {
 		const aiConfig = getAIConfig();
-		const client = new OpenAI({
-			apiKey: aiConfig.apiKey,
-			baseURL: aiConfig.baseURL,
-			timeout: aiConfig.timeout
-		});
+		const client = getClient(aiConfig);
 
 		const languageNames = {
 			en: 'English',
@@ -396,7 +385,7 @@ IMPORTANT: All content must be in ${langName}. Return ONLY the JSON object, no e
 					content: prompt
 				}
 			],
-			temperature: 0.3,
+			temperature: clampTemperature(0.3),
 			max_tokens: 1000
 		});
 
@@ -405,19 +394,13 @@ IMPORTANT: All content must be in ${langName}. Return ONLY the JSON object, no e
 			throw new Error('No response from AI');
 		}
 
-		// 尝试解析JSON
+		// 尝试解析JSON（含 <think> 推理块与 markdown 围栏清理）
 		let parsed;
 		try {
-			parsed = JSON.parse(response);
+			parsed = parseAIJson<any>(response);
 		} catch (e) {
-			// 使用jsonrepair修复
-			try {
-				const repaired = jsonrepair(response);
-				parsed = JSON.parse(repaired);
-			} catch (e2) {
-				console.error('Failed to parse word grammar analysis:', e2);
-				throw new Error('Failed to parse AI response');
-			}
+			console.error('Failed to parse word grammar analysis:', e);
+			throw new Error('Failed to parse AI response');
 		}
 
 		return {

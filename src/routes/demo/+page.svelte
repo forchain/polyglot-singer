@@ -377,7 +377,7 @@
 
 	$: currentAnalysis = demos[currentDemo as keyof typeof demos];
 
-	let gallery = [];
+	let gallery: any[] = [];
 	let loading = true;
 	let error = '';
 
@@ -403,8 +403,8 @@
 </script>
 
 <svelte:head>
-	<title>展览馆 - Polyglot Singer</title>
-	<meta name="description" content="See how Polyglot Singer transforms song lyrics into interactive language learning experiences with AI-powered analysis." />
+	<title>展览馆 - singuage</title>
+	<meta name="description" content="See how singuage transforms song lyrics into interactive language learning experiences with AI-powered analysis." />
 </svelte:head>
 
 <div class="max-w-5xl mx-auto py-8">

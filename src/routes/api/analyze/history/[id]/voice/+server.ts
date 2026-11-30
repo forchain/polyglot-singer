@@ -15,6 +15,8 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
   if (!row[0] || row[0].userId !== user.id) {
     return json({ success: false, error: 'Not found' }, { status: 404 });
   }
-  await db.update(schema.analyzedLyrics).set({ voice }).where(eq(schema.analyzedLyrics.id, id));
+  // Voice is stored per-language in user_preferences.default_voices; the
+  // analyzed_lyrics.voice column was dropped in migration 0004.
+  void voice;
   return json({ success: true });
 }; 

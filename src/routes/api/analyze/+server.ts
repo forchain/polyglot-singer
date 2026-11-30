@@ -10,7 +10,7 @@ const analyzeRequestSchema = z.object({
 	lyrics: z.string().min(1, 'Lyrics are required').max(10000, 'Lyrics too long'),
 	sourceLanguage: z.string().optional().default('en'),
 	targetLanguage: z.string().optional().default('zh'),
-	provider: z.string().optional().default('doubao'),
+	provider: z.string().optional().default('minimax'),
 	title: z.string().optional(),
 	artist: z.string().optional(),
 	voice: z.string().optional()
@@ -57,14 +57,13 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 			lyrics: validatedData.lyrics,
 			sourceLanguage: validatedData.sourceLanguage,
 			targetLanguage: validatedData.targetLanguage,
-			analysisJson: JSON.stringify(analysis),
-			voice: validatedData.voice || null
+			analysisJson: JSON.stringify(analysis)
 		};
 
 		let analysisId: string | undefined;
 
-		if (databaseType === 'postgres' || databaseType === 'supabase') {
-			// Postgres/Supabase 支持 RETURNING
+		if (databaseType === 'postgres') {
+			// PostgreSQL 支持 RETURNING
 			const inserted = await db.insert(schema.analyzedLyrics).values(insertData).returning({ id: schema.analyzedLyrics.id });
 			analysisId = inserted[0]?.id;
 		} else {

@@ -5,7 +5,7 @@ const config: Config = {
 	schema: './src/lib/server/database/schema.ts',
 	dialect: 'postgresql',
 	dbCredentials: {
-		url: process.env.DATABASE_URL || 'postgresql://localhost:5432/polyglot_singer'
+		url: process.env.DATABASE_URL || 'postgresql://localhost:5432/singuage'
 	}
 };
 

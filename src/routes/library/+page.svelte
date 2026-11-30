@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  let history = [];
-  let grouped = {};
+  let history: any[] = [];
+  let grouped: Record<string, any[]> = {};
   let loading = true;
   let error = '';
 
@@ -34,7 +34,7 @@
 </script>
 
 <svelte:head>
-  <title>My Library - Polyglot Singer</title>
+  <title>My Library - singuage</title>
 </svelte:head>
 
 <div class="max-w-3xl mx-auto mt-10">

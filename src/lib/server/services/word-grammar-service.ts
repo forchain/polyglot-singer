@@ -71,8 +71,8 @@ export class WordGrammarService {
 				grammarRules: dbRecord.grammarRules ? JSON.parse(dbRecord.grammarRules) : undefined,
 				examples: dbRecord.examples ? JSON.parse(dbRecord.examples) : undefined,
 				analysisJson: dbRecord.analysisJson,
-				createdAt: dbRecord.createdAt,
-				updatedAt: dbRecord.updatedAt
+				createdAt: dbRecord.createdAt ?? undefined,
+				updatedAt: dbRecord.updatedAt ?? undefined
 			};
 		} catch (error) {
 			console.error('从数据库获取单词语法分析失败:', error);

@@ -61,7 +61,7 @@ async function main() {
 	const projectRoot = process.cwd();
 	const envPath = join(projectRoot, '.env');
 	
-	logBold('🎵 Polyglot Singer 启动脚本', 'magenta');
+	logBold('🎵 singuage 启动脚本', 'magenta');
 	logBold('================================', 'magenta');
 	
 	try {
@@ -77,16 +77,9 @@ async function main() {
 			process.exit(1);
 		}
 		
-		// 3. 检查数据库文件
-		logBold('\n📋 步骤 2: 检查数据库', 'cyan');
-		const dbPath = join(projectRoot, 'dev.db');
-		
-		if (!checkFileExists(dbPath)) {
-			logBold('\n🗄️  数据库文件不存在，正在设置数据库...', 'yellow');
-			await runCommand('npm', ['run', 'db:setup'], '数据库设置');
-		} else {
-			logBold('✅ 数据库文件已存在', 'green');
-		}
+		// 3. 初始化数据库（表结构 + 演示账号，均为幂等操作）
+		logBold('\n📋 步骤 2: 初始化 PostgreSQL 数据库', 'cyan');
+		await runCommand('npm', ['run', 'db:prepare'], '数据库初始化');
 		
 		// 4. 检查依赖
 		logBold('\n📋 步骤 3: 检查依赖', 'cyan');
@@ -117,8 +110,8 @@ async function main() {
 		log('4. 查看错误日志获取详细信息', 'blue');
 		logBold('\n📖 相关文档：', 'cyan');
 		log('- 环境配置: env.example', 'cyan');
-		log('- Supabase 设置: SUPABASE_SETUP.md', 'cyan');
-		log('- 数据库迁移: DATABASE_MIGRATION_SUMMARY.md', 'cyan');
+		log('- 数据库初始化: npm run db:init && npm run db:seed', 'cyan');
+		log('- Docker/Coolify: Dockerfile, docker-compose.yml', 'cyan');
 		process.exit(1);
 	}
 }

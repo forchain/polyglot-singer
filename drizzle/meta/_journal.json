@@ -64,6 +64,13 @@
       "when": 1753636083265,
       "tag": "0008_known_mimic",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1764556800000,
+      "tag": "0009_restore_password_hash",
+      "breakpoints": true
     }
   ]
 }

@@ -1,28 +1,29 @@
 import { Lucia } from 'lucia';
-import { PostgresJsAdapter } from '@lucia-auth/adapter-postgresql';
-import { db, pg } from '$lib/server/database/connection.js';
+import { DrizzlePostgreSQLAdapter } from '@lucia-auth/adapter-drizzle';
+import { db, schema } from '$lib/server/database/connection.js';
+import { env as privateEnv } from '$env/dynamic/private';
+import { env as publicEnv } from '$env/dynamic/public';
 import { dev } from '$app/environment';
 
-// Import PostgreSQL schema
-const { users, sessions } = await import('$lib/server/database/schema.js');
+// Drizzle adapter sends Dates through drizzle's column mapping; the postgres.js
+// adapter passed raw Date objects to sql.unsafe, which postgres@3 rejects.
+const adapter = new DrizzlePostgreSQLAdapter(db, schema.sessions, schema.users);
 
-// Use PostgreSQL adapter
-const adapter = new PostgresJsAdapter(pg!, {
-	user: 'users',
-	session: 'sessions'
-});
+// SvelteKit strips PUBLIC_* from the private dynamic env, so read the public one.
+const appUrl = publicEnv.PUBLIC_APP_URL || privateEnv.ORIGIN;
+const secure = appUrl ? appUrl.startsWith('https://') : !dev;
 
 // Initialize Lucia
 export const lucia = new Lucia(adapter, {
 	sessionCookie: {
+		name: 'singuage_session',
 		attributes: {
-			// Set to `true` when using HTTPS
-			secure: !dev
+			// Secure only when actually served over HTTPS (e.g. behind Coolify).
+			secure
 		}
 	},
 	getUserAttributes: (attributes) => {
 		return {
-			// attributes has the type of DatabaseUserAttributes
 			username: attributes.username,
 			email: attributes.email,
 			displayName: attributes.display_name,
@@ -39,7 +40,7 @@ declare module 'lucia' {
 			username: string;
 			email: string;
 			display_name: string | null;
-			created_at: number | Date;
+			created_at: Date;
 		};
 	}
-} 
+}
